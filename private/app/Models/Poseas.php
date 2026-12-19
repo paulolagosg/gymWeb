@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Poseas extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     use \Illuminate\Database\Eloquent\Factories\HasFactory;
 
     protected $table = 'poseas';

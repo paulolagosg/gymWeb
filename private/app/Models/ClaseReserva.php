@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ClaseReserva extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasio;
+
     protected $table = 'clase_reservas';
 
     public const ESTADO_RESERVADA = 1;

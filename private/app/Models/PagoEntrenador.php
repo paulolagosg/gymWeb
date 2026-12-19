@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class PagoEntrenador extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorUsuario;
+
+    protected static function columnasUsuario(): array
+    {
+        return ['entrenador_id'];
+    }
+
     protected $table = 'pagos_entrenadores';
 
     protected $fillable = [

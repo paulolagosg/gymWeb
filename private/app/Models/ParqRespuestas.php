@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class ParqRespuestas extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $fillable = ['id_cliente', 'id_pregunta', 'respuesta', 'observaciones'];
 
     public function pregunta()

@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class EntrenadoresCursos extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorUsuario;
+
+    protected static function columnasUsuario(): array
+    {
+        return ['id_entrenador'];
+    }
+
     protected $table = 'entrenadores_cursos';
 
     protected $fillable = [

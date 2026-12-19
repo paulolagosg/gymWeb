@@ -120,7 +120,7 @@
     <h1 class="text-2xl mb-4">Categorización de {{ $entrenador->name }}</h1>
     <div class="mb-4">
         <span class="nivel-label">Categoría:</span>
-        <span class="nivel-label text-2xl">{{ $categorias->nombre }}</span>
+        <span class="nivel-label text-2xl">{{ $categorias?->nombre ?? 'Sin categoría' }}</span>
     </div>
     <div class="mb-6 max-w-md mt-4">
         @if($promedios)

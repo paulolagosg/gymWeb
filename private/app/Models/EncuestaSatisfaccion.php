@@ -6,6 +6,13 @@ use Illuminate\Database\Eloquent\Model;
 
 class EncuestaSatisfaccion extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorUsuario;
+
+    protected static function columnasUsuario(): array
+    {
+        return ['id_entrenador'];
+    }
+
     protected $fillable = [
         'id_cliente',
         'id_entrenador',

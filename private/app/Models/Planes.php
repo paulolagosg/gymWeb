@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Planes extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasio;
+
     use HasFactory;
     public $timestamps = false;
     protected $fillable = [

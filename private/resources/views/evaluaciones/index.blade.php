@@ -68,7 +68,7 @@
                         <label class="nivel-label">Tu categoría</label>
                         @endif
                         <br>
-                        <label class="nivel-label text-2xl">{{$categorias->nombre}}</label>
+                        <label class="nivel-label text-2xl">{{ $categorias?->nombre ?? 'Sin categoría' }}</label>
                     </div>
                     <br>
                     <div class="mb-6 max-w-md mt-4">

@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Clases extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasio;
+
     protected $table = 'clases';
 
     public const ESTADO_ACTIVA = 1;

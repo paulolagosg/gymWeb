@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class CuentasCorrientes extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $fillable = [
         'id_cliente',
         'fecha_vencimiento',

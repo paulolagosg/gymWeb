@@ -15,14 +15,15 @@ class AdminController extends Controller
      */
     public function dashboard(Request $request): JsonResponse
     {
+        $idGimnasio = $request->user()->gimnasioRestringido();
         $hoy = now();
         $primerDiaMes = $hoy->copy()->startOfMonth();
         $anioSeleccionado = (int) $request->query('anio', $hoy->year);
         $meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-        $totalActivos = DB::table('clientes')->where('estado', 1)->count();
+        $totalActivos = $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->count();
 
-        $morosos = DB::table('cuentas_corrientes')
+        $morosos = $this->cuentasDelGimnasio($idGimnasio)
             ->whereNull('fecha_pago')
             ->where('fecha_vencimiento', '<', $hoy)
             ->where(fn($q) => $q->whereNull('saldo')->orWhere('saldo', '>', 0))
@@ -31,22 +32,22 @@ class AdminController extends Controller
 
         $alDia = $totalActivos - $morosos;
 
-        $ingresosMes = DB::table('cuentas_corrientes')
+        $ingresosMes = $this->cuentasDelGimnasio($idGimnasio)
             ->whereNotNull('fecha_pago')
             ->whereBetween('fecha_pago', [$primerDiaMes, $hoy])
             ->sum('monto_pagado');
 
-        $totalClientes = DB::table('clientes')->count();
+        $totalClientes = $this->clientesDelGimnasio($idGimnasio)->count();
 
         $clientesPorEdad = [
-            ['label' => 'Menos de 20', 'value' => DB::table('clientes')->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [0, 19])->count()],
-            ['label' => '20-29', 'value' => DB::table('clientes')->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [20, 29])->count()],
-            ['label' => '30-39', 'value' => DB::table('clientes')->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [30, 39])->count()],
-            ['label' => '40-49', 'value' => DB::table('clientes')->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [40, 49])->count()],
-            ['label' => '50+', 'value' => DB::table('clientes')->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [50, 150])->count()],
+            ['label' => 'Menos de 20', 'value' => $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [0, 19])->count()],
+            ['label' => '20-29', 'value' => $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [20, 29])->count()],
+            ['label' => '30-39', 'value' => $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [30, 39])->count()],
+            ['label' => '40-49', 'value' => $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [40, 49])->count()],
+            ['label' => '50+', 'value' => $this->clientesDelGimnasio($idGimnasio)->where('estado', 1)->whereBetween(DB::raw('TIMESTAMPDIFF(YEAR, fecha_nacimiento, CURDATE())'), [50, 150])->count()],
         ];
 
-        $clientesPorGenero = DB::table('clientes')
+        $clientesPorGenero = $this->clientesDelGimnasio($idGimnasio)
             ->leftJoin('generos', 'clientes.id_genero', '=', 'generos.id')
             ->where('clientes.estado', 1)
             ->selectRaw("COALESCE(generos.nombre, 'Sin género') as label, COUNT(*) as value")
@@ -59,7 +60,7 @@ class AdminController extends Controller
             ])
             ->values();
 
-        $clientesPorPlan = DB::table('clientes')
+        $clientesPorPlan = $this->clientesDelGimnasio($idGimnasio)
             ->leftJoin('planes', 'clientes.id_plan', '=', 'planes.id')
             ->where('clientes.estado', 1)
             ->selectRaw("COALESCE(planes.nombre, 'Sin plan') as label, COUNT(*) as value")
@@ -72,7 +73,7 @@ class AdminController extends Controller
             ])
             ->values();
 
-        $pagosPorFormaRows = DB::table('cuentas_corrientes')
+        $pagosPorFormaRows = $this->cuentasDelGimnasio($idGimnasio)
             ->leftJoin('formas_pagos', 'cuentas_corrientes.id_forma_pago', '=', 'formas_pagos.id')
             ->whereYear('cuentas_corrientes.fecha_pago', $anioSeleccionado)
             ->whereNotNull('cuentas_corrientes.fecha_pago')
@@ -118,6 +119,21 @@ class AdminController extends Controller
         ]);
     }
 
+    private function clientesDelGimnasio(?int $idGimnasio): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('clientes')
+            ->when($idGimnasio !== null, fn($q) => $q->where('clientes.id_gimnasio', $idGimnasio));
+    }
+
+    private function cuentasDelGimnasio(?int $idGimnasio): \Illuminate\Database\Query\Builder
+    {
+        return DB::table('cuentas_corrientes')
+            ->when($idGimnasio !== null, fn($q) => $q->whereIn(
+                'cuentas_corrientes.id_cliente',
+                DB::table('clientes')->where('id_gimnasio', $idGimnasio)->select('id'),
+            ));
+    }
+
     /**
      * Listado paginado de clientes.
      */
@@ -142,6 +158,11 @@ class AdminController extends Controller
             )
             ->leftJoin('planes', 'clientes.id_plan', '=', 'planes.id')
             ->orderBy('clientes.paterno');
+
+        $idGimnasio = $request->user()->gimnasioRestringido();
+        if ($idGimnasio !== null) {
+            $query->where('clientes.id_gimnasio', $idGimnasio);
+        }
 
         if ($busqueda !== '') {
             $query->where(function ($q) use ($busqueda) {
@@ -547,10 +568,13 @@ class AdminController extends Controller
         ]);
     }
 
-    public function agendaCatalogo(): JsonResponse
+    public function agendaCatalogo(Request $request): JsonResponse
     {
+        $idGimnasio = $request->user()->gimnasioRestringido();
+
         $entrenadores = DB::table('users')
             ->where('id_tipo_usuario', 2)
+            ->when($idGimnasio !== null, fn($q) => $q->where('id_gimnasio', $idGimnasio))
             ->orderBy('name')
             ->get(['id', 'name', 'titulo'])
             ->map(fn($row) => [
@@ -561,6 +585,7 @@ class AdminController extends Controller
 
         $clientes = DB::table('clientes')
             ->where('estado', 1)
+            ->when($idGimnasio !== null, fn($q) => $q->where('id_gimnasio', $idGimnasio))
             ->orderBy('nombres')
             ->get(['id', 'slug', 'nombres', 'paterno', 'materno'])
             ->map(fn($row) => [
@@ -570,8 +595,8 @@ class AdminController extends Controller
             ])
             ->values();
 
-        $ejercicios = DB::table('ejercicios')
-            ->whereIn('estado', ['b', '1', 1])
+        $ejercicios = \App\Models\Ejercicios::filtrarVisibles(DB::table('ejercicios'))
+            ->where('estado', 1)
             ->orderBy('nombre')
             ->get(['id', 'nombre'])
             ->map(fn($row) => [

@@ -716,7 +716,7 @@ class ApiAppController extends Controller
         $tiposEjercicio = DB::table('tipos_ejercicios')->orderBy('nombre')->get(['id', 'nombre'])
             ->map(fn($r) => ['id' => (int) $r->id, 'label' => $r->nombre])->values();
 
-        $ejercicios = DB::table('ejercicios')
+        $ejercicios = \App\Models\Ejercicios::filtrarVisibles(DB::table('ejercicios'))
             ->where('estado', 1)->orderBy('nombre')
             ->get(['id', 'nombre', 'id_tipo'])
             ->map(fn($r) => ['id' => (int) $r->id, 'label' => $r->nombre, 'id_tipo' => $r->id_tipo])
@@ -1061,7 +1061,7 @@ class ApiAppController extends Controller
             ])
             ->values();
 
-        $ejercicios = DB::table('ejercicios')
+        $ejercicios = \App\Models\Ejercicios::filtrarVisibles(DB::table('ejercicios'))
             ->leftJoin('tipos_ejercicios', 'ejercicios.id_tipo', '=', 'tipos_ejercicios.id')
             ->orderBy('ejercicios.nombre')
             ->get([
@@ -1071,6 +1071,7 @@ class ApiAppController extends Controller
                 'ejercicios.descripcion',
                 'ejercicios.estado',
                 'ejercicios.id_tipo',
+                'ejercicios.id_gimnasio',
                 'tipos_ejercicios.nombre as tipo_nombre',
                 'tipos_ejercicios.icono as tipo_icono'
             ])
@@ -1081,6 +1082,8 @@ class ApiAppController extends Controller
                 'descripcion' => $r->descripcion,
                 'estado' => $r->estado,
                 'id_tipo' => $r->id_tipo,
+                'id_gimnasio' => $r->id_gimnasio ? (int) $r->id_gimnasio : null,
+                'editable' => \App\Models\Ejercicios::puedeModificar($r->id_gimnasio ? (int) $r->id_gimnasio : null),
                 'tipo_nombre' => $r->tipo_nombre,
                 'tipo_icono' => $r->tipo_icono,
             ])
@@ -1090,6 +1093,19 @@ class ApiAppController extends Controller
             'ejercicios' => $ejercicios,
             'tipos_ejercicios' => $tiposEjercicio,
         ]);
+    }
+
+    private function rechazarEjercicioNoModificable(int $id): ?JsonResponse
+    {
+        $ejercicio = \App\Models\Ejercicios::find($id);
+        if (! $ejercicio) {
+            return response()->json(['message' => 'Ejercicio no encontrado.'], 404);
+        }
+        if (! \App\Models\Ejercicios::puedeModificar($ejercicio->id_gimnasio)) {
+            return response()->json(['message' => 'Este ejercicio es común a todos los gimnasios y no se puede modificar.'], 403);
+        }
+
+        return null;
     }
 
     public function adminEjerciciosStore(Request $request): JsonResponse
@@ -1109,6 +1125,7 @@ class ApiAppController extends Controller
             'nombre' => $v['nombre'],
             'descripcion' => $v['descripcion'] ?? null,
             'slug' => $slug,
+            'id_gimnasio' => $this->gymScope($request->user()),
             'id_tipo' => $v['id_tipo'],
             'icono' => $tipo->icono ?? null,
             'estado' => (int) $v['estado'],
@@ -1130,6 +1147,8 @@ class ApiAppController extends Controller
             'estado' => 'required|integer|in:0,1',
         ]);
 
+        if ($err = $this->rechazarEjercicioNoModificable($id)) return $err;
+
         $tipo = DB::table('tipos_ejercicios')->where('id', $v['id_tipo'])->first(['icono']);
 
         DB::table('ejercicios')->where('id', $id)->update([
@@ -1147,6 +1166,7 @@ class ApiAppController extends Controller
     public function adminEjerciciosDestroy(Request $request, int $id): JsonResponse
     {
         if ($err = $this->requireAdmin($request)) return $err;
+        if ($err = $this->rechazarEjercicioNoModificable($id)) return $err;
 
         DB::transaction(function () use ($id) {
             DB::table('agendas_ejercicios')->where('id_ejercicio', $id)->delete();
@@ -2407,7 +2427,7 @@ class ApiAppController extends Controller
             ->leftJoin('gimnasios', 'users.id_gimnasio', '=', 'gimnasios.id')
             ->orderBy('users.name');
 
-        if ($idGimnasio > 0) {
+        if ($idGimnasio > 0 || ! $isSuperAdmin) {
             $usuariosQ->where('users.id_gimnasio', $idGimnasio);
         }
 

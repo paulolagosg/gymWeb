@@ -132,6 +132,10 @@ class Gimnasios extends Model
     public static function gimnasioActualId(): ?int
     {
         try {
+            if (($propio = \App\Support\AislamientoGimnasio::idGimnasio()) !== null) {
+                return $propio;
+            }
+
             if (app()->bound('session') && session()->has('id_gimnasio_actual')) {
                 return (int) session('id_gimnasio_actual');
             }

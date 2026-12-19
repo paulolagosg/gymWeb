@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Perimetro extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $table = 'perimetros';
 
     protected $fillable = [

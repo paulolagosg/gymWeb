@@ -330,18 +330,4 @@ class EntrenadoresController extends Controller
 
         return view('entrenadores.cursos', compact('entrenador', 'cursos'));
     }
-
-    public function resumen_entrenador($slug)
-    {
-        $this->abortUnlessAdmin();
-        $idGimnasio = Gimnasios::gimnasioActualId();
-        $entrenador = \App\Models\User::when($idGimnasio, function ($query) use ($idGimnasio) {
-            $query->where('id_gimnasio', $idGimnasio);
-        })->where('slug', $slug)->firstOrFail();
-        $userId = $entrenador->id;
-        $retencion = $this->evolucionRetencionPorMes('2025-01-01', $userId);
-        $clientes_activos = $entrenador->clientesActivos()->count();
-
-        return view('entrenadores.resumen', compact('entrenador', 'retencion', 'clientes_activos'));
-    }
 }

@@ -47,6 +47,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @if(Auth::user()->id_tipo_usuario == 10)
                         <div class="mb-4">
                             <label for="id_gimnasio" class="block text-gray-700">Gimnasio</label>
                             <select name="id_gimnasio" id="id_gimnasio" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" required>
@@ -56,6 +57,7 @@
                                 @endforeach
                             </select>
                         </div>
+                        @endif
                         <div class="mb-4">
                             <label for="password" class="block text-gray-700">Contraseña</label>
                             <input type="password" name="password" id="password" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm" required>

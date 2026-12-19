@@ -177,7 +177,7 @@ class AgendasController extends Controller
                 $query->where('id_gimnasio', $idGimnasio);
             })->where('id', $usuario->id)->get();
         }
-        $ejercicios = \App\Models\Ejercicios::orderBy('nombre', 'asc')->where('estado', 'b')->get(); // Obtener todos los ejercicios ordenados por nombre
+        $ejercicios = \App\Models\Ejercicios::orderBy('nombre', 'asc')->where('estado', 1)->get(); // Obtener todos los ejercicios ordenados por nombre
         $tipos = \App\Models\TipoEjercicio::orderBy('nombre')->get();
         $metodos = \App\Models\Metodos::where('estado', 1)->get();
 

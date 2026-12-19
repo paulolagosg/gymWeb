@@ -57,7 +57,7 @@
                             Volver
                         </button>
                         @if(!$tarea->completada)
-                        <form action="{{ route('tareas.completar', $tarea->slug) }}" method="POST" style="display:inline;">
+                        <form action="{{ route('tareas.procesarCompletar', $tarea->slug) }}" method="POST" style="display:inline;">
                             @csrf
                             <button type="submit" class="bg-gray-700 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded mr-2">
                                 Marcar como Completada

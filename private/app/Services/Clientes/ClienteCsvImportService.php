@@ -158,9 +158,9 @@ class ClienteCsvImportService
             ->when($idGimnasio, fn ($q) => $q->where('id_gimnasio', $idGimnasio))
             ->pluck('id', 'name');
 
-        $cisExistentes = Clientes::pluck('ci')->map(fn ($c) => strtoupper(preg_replace('/[.\-]/', '', $c)))->flip();
-        $emailsExistentes = Clientes::pluck('email')->map('strtolower')->flip();
-        $emailsUsersExistentes = \App\Models\User::whereNotNull('email')->pluck('email')->map('strtolower')->flip();
+        $cisExistentes = Clientes::withoutGlobalScope('gimnasio')->pluck('ci')->map(fn ($c) => strtoupper(preg_replace('/[.\-]/', '', $c)))->flip();
+        $emailsExistentes = Clientes::withoutGlobalScope('gimnasio')->pluck('email')->map('strtolower')->flip();
+        $emailsUsersExistentes = \App\Models\User::withoutGlobalScope('gimnasio')->whereNotNull('email')->pluck('email')->map('strtolower')->flip();
 
         $validas = [];
         $invalidas = [];
@@ -288,7 +288,7 @@ class ClienteCsvImportService
             $base = Str::slug($nombres . '-' . $paterno);
             $slug = $base;
             $sufijo = 0;
-            while (isset($slugsVistosEnLote[$slug]) || Clientes::where('slug', $slug)->exists()) {
+            while (isset($slugsVistosEnLote[$slug]) || Clientes::withoutGlobalScope('gimnasio')->where('slug', $slug)->exists()) {
                 $slug = $base . '-' . (++$sufijo);
             }
             $slugsVistosEnLote[$slug] = true;

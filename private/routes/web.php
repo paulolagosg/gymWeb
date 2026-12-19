@@ -87,7 +87,7 @@ Route::get('/app/reset-password', function (\Illuminate\Http\Request $request) {
 
 
 
-Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
+Route::middleware(['auth', 'gimnasio.activo', 'gimnasio.aislado'])->group(function () {
 
     Route::get('/notificaciones', [NotificationsController::class, 'index'])->name('notifications.index');
     Route::post('/notificaciones/leer-todas', [NotificationsController::class, 'markAllAsRead'])->name('notifications.read-all');
@@ -159,15 +159,12 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::get('/clientes/recordatorio/{slug}', [\App\Http\Controllers\ClientesController::class, 'ejecutarRecordatorio'])->name('clientes.recordatorio');
     Route::get('/clientes/{slug}/evolucion', [\App\Http\Controllers\ClientesController::class, 'evolucionCliente'])->name('clientes.evolucion');
     Route::get('/clientes/{slug}/evolucion_tabla', [\App\Http\Controllers\ClientesController::class, 'evolucionClienteTabla'])->name('clientes.evolucion_tabla');
-    Route::get('/clientes/{slug}/evolucion-filtrada', [\App\Http\Controllers\ClientesController::class, 'evolucionClienteFiltrada'])->name('clientes.evolucion_filtrada');
     Route::get('/clientes/{slug}/evolucion-ejercicios', [\App\Http\Controllers\ClientesController::class, 'evolucionEjercicios'])->name('clientes.evolucion_ejercicios');
     Route::get('/clientes/{slug}/evolucion-ejercicios/pdf', [\App\Http\Controllers\ClientesController::class, 'evolucionEjerciciosPdf'])->name('clientes.evolucion_ejercicios.pdf');
     //Route::delete('/clientes/cuotas/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyCuota'])->name('clientes.cuenta_corriente.eliminar');
     //pesos
     Route::get('/clientes/{slug}/pesos', [\App\Http\Controllers\ClientesController::class, 'pesos'])->name('clientes.pesos');
-    Route::get('/clientes/{slug}/pesos/create', [\App\Http\Controllers\ClientesController::class, 'createPeso'])->name('clientes.pesos.create');
     Route::post('/clientes/{slug}/pesos', [\App\Http\Controllers\ClientesController::class, 'storePeso'])->name('clientes.pesos.store');
-    Route::get('/clientes/{slug}/pesos/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editPeso'])->name('clientes.pesos.edit');
     Route::put('/clientes/{slug}/pesos/{id}', [\App\Http\Controllers\ClientesController::class, 'updatePeso'])->name('clientes.pesos.update');
     Route::delete('/clientes/{slug}/pesos/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyPeso'])->name('clientes.pesos.destroy');
 
@@ -179,41 +176,31 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::delete('perimetros/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyPerimetro'])->name('perimetros.destroy');
     //imcs
     Route::get('/clientes/{slug}/imcs', [\App\Http\Controllers\ClientesController::class, 'imcs'])->name('clientes.imcs');
-    Route::get('/clientes/{slug}/imcs/create', [\App\Http\Controllers\ClientesController::class, 'createImc'])->name('clientes.imcs.create');
     Route::post('/clientes/{slug}/imcs', [\App\Http\Controllers\ClientesController::class, 'storeImc'])->name('clientes.imcs.store');
-    Route::get('/clientes/{slug}/imcs/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editImc'])->name('clientes.imcs.edit');
     Route::put('/clientes/{slug}/imcs/{id}', [\App\Http\Controllers\ClientesController::class, 'updateImc'])->name('clientes.imcs.update');
     Route::delete('/clientes/{slug}/imcs/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyImc'])->name('clientes.imcs.destroy');
 
     //aguas
     Route::get('/clientes/{slug}/aguas', [\App\Http\Controllers\ClientesController::class, 'aguas'])->name('clientes.aguas');
-    Route::get('/clientes/{slug}/aguas/create', [\App\Http\Controllers\ClientesController::class, 'createAgua'])->name('clientes.aguas.create');
     Route::post('/clientes/{slug}/aguas', [\App\Http\Controllers\ClientesController::class, 'storeAgua'])->name('clientes.aguas.store');
-    Route::get('/clientes/{slug}/aguas/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editAgua'])->name('clientes.aguas.edit');
     Route::put('/clientes/{slug}/aguas/{id}', [\App\Http\Controllers\ClientesController::class, 'updateAgua'])->name('clientes.aguas.update');
     Route::delete('/clientes/{slug}/aguas/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyAgua'])->name('clientes.aguas.destroy');
 
     // grasas
     Route::get('/clientes/{slug}/grasas', [\App\Http\Controllers\ClientesController::class, 'grasas'])->name('clientes.grasas');
-    Route::get('/clientes/{slug}/grasas/create', [\App\Http\Controllers\ClientesController::class, 'createGrasa'])->name('clientes.grasas.create');
     Route::post('/clientes/{slug}/grasas', [\App\Http\Controllers\ClientesController::class, 'storeGrasa'])->name('clientes.grasas.store');
-    Route::get('/clientes/{slug}/grasas/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editGrasa'])->name('clientes.grasas.edit');
     Route::put('/clientes/{slug}/grasas/{id}', [\App\Http\Controllers\ClientesController::class, 'updateGrasa'])->name('clientes.grasas.update');
     Route::delete('/clientes/{slug}/grasas/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyGrasa'])->name('clientes.grasas.destroy');
 
     // porcentaje masas muscular
     Route::get('/clientes/{slug}/pmusculares', [\App\Http\Controllers\ClientesController::class, 'pmusculares'])->name('clientes.pmusculares');
-    Route::get('/clientes/{slug}/pmusculares/create', [\App\Http\Controllers\ClientesController::class, 'createPmuscular'])->name('clientes.pmusculares.create');
     Route::post('/clientes/{slug}/pmusculares', [\App\Http\Controllers\ClientesController::class, 'storePmuscular'])->name('clientes.pmusculares.store');
-    Route::get('/clientes/{slug}/pmusculares/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editPmuscular'])->name('clientes.pmusculares.edit');
     Route::put('/clientes/{slug}/pmusculares/{id}', [\App\Http\Controllers\ClientesController::class, 'updatePmuscular'])->name('clientes.pmusculares.update');
     Route::delete('/clientes/{slug}/pmusculares/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyPmuscular'])->name('clientes.pmusculares.destroy');
 
     //porcentaje masa osea
     Route::get('/clientes/{slug}/poseas', [\App\Http\Controllers\ClientesController::class, 'poseas'])->name('clientes.poseas');
-    Route::get('/clientes/{slug}/poseas/create', [\App\Http\Controllers\ClientesController::class, 'createPosea'])->name('clientes.poseas.create');
     Route::post('/clientes/{slug}/poseas', [\App\Http\Controllers\ClientesController::class, 'storePosea'])->name('clientes.poseas.store');
-    Route::get('/clientes/{slug}/poseas/{id}/edit', [\App\Http\Controllers\ClientesController::class, 'editPosea'])->name('clientes.poseas.edit');
     Route::put('/clientes/{slug}/poseas/{id}', [\App\Http\Controllers\ClientesController::class, 'updatePosea'])->name('clientes.poseas.update');
     Route::delete('/clientes/{slug}/poseas/{id}', [\App\Http\Controllers\ClientesController::class, 'destroyPosea'])->name('clientes.poseas.destroy');
 
@@ -234,7 +221,6 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::post('/clientes/{slug}/fitplan', [App\Http\Controllers\FitPlanController::class, 'store'])->name('fitplan.store');
     Route::get('/clientes/{slug}/fitplan/edit', [App\Http\Controllers\FitPlanController::class, 'edit'])->name('fitplan.edit');
     Route::put('/clientes/{slug}/fitplan', [App\Http\Controllers\FitPlanController::class, 'update'])->name('fitplan.update');
-    Route::delete('/clientes/{slug}/fitplan', [App\Http\Controllers\FitPlanController::class, 'destroy'])->name('fitplan.destroy');
     Route::get('/clientes/{slug}/fitplan/show', [App\Http\Controllers\FitPlanController::class, 'show'])->name('fitplan.show');
     Route::get('/clientes/{slug}/evaluacion-inicial', [EvaluacionInicialController::class, 'showCliente'])->name('clientes.evaluacion_inicial.show');
 
@@ -265,7 +251,6 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::get('/agendas/{slug}/edit', [\App\Http\Controllers\AgendasController::class, 'edit'])->name('agendas.edit');
     Route::put('/agendas/{slug}', [\App\Http\Controllers\AgendasController::class, 'update'])->name('agendas.update');
     Route::delete('/agendas/{slug}', [\App\Http\Controllers\AgendasController::class, 'destroy'])->name('agendas.destroy');
-    Route::get('/agendas/{slug}', [\App\Http\Controllers\AgendasController::class, 'show'])->name('agendas.show');
     Route::patch('/agendas/{id}/cambiar-estado', [\App\Http\Controllers\AgendasController::class, 'cambiarEstado']);
     Route::post('/agendas/{slug}/copiar', [\App\Http\Controllers\AgendasController::class, 'copiar'])->name('agendas.copiar');
     Route::get('/clientes/{slug}/agenda-por-mes', [\App\Http\Controllers\AgendasController::class, 'agendaClientePorMes'])->name('agendas.cliente_por_mes');
@@ -276,7 +261,7 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::get('/ejercicios/{slug}/edit', [EjerciciosController::class, 'edit'])->name('ejercicios.edit');
     Route::put('/ejercicios/{slug}', [\App\Http\Controllers\EjerciciosController::class, 'update'])->name('ejercicios.update');
     Route::delete('/ejercicios/{slug}', [\App\Http\Controllers\EjerciciosController::class, 'destroy'])->name('ejercicios.destroy');
-    Route::get('/ejercicios/{slug}/cambiar-estado', [\App\Http\Controllers\EjerciciosController::class, 'toggleStatus'])->name('ejercicios.cambiarEstado');
+    Route::patch('/ejercicios/{slug}/cambiar-estado', [\App\Http\Controllers\EjerciciosController::class, 'toggleStatus'])->name('ejercicios.cambiarEstado');
     Route::get('/ejercicios/por-tipo/{id}', [\App\Http\Controllers\EjerciciosController::class, 'porTipo'])->name('ejercicios.por_tipo');
     //perfiles
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -290,15 +275,7 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
 
     //entrenadores
     Route::get('/entrenadores', [\App\Http\Controllers\EntrenadoresController::class, 'index'])->name('entrenadores.index');
-    Route::get('/entrenadores/resumen/{slug}', [\App\Http\Controllers\EntrenadoresController::class, 'resumen_entrenador'])->name('entrenadores.resumen');
     Route::get('/entrenadores/opciones/portada/{slug}', [\App\Http\Controllers\EntrenadoresController::class, 'portada_opciones'])->name('entrenadores.opciones.portada');
-    Route::get('/entrenadores/create', [\App\Http\Controllers\EntrenadoresController::class, 'create'])->name('entrenadores.create');
-    Route::post('/entrenadores', [\App\Http\Controllers\EntrenadoresController::class, 'store'])->name('entrenadores.store');
-    Route::get('/entrenadores/{id}/edit', [\App\Http\Controllers\EntrenadoresController::class, 'edit'])->name('entrenadores.edit');
-    Route::put('/entrenadores/{id}', [\App\Http\Controllers\EntrenadoresController::class, 'update'])->name('entrenadores.update');
-    Route::delete('/entrenadores/{id}', [\App\Http\Controllers\EntrenadoresController::class, 'destroy'])->name('entrenadores.destroy');
-    Route::get('/entrenadores/{id}/cambiar-estado', [\App\Http\Controllers\EntrenadoresController::class, 'toggleStatus'])->name('entrenadores.cambiarEstado');
-    Route::get('/entrenadores/{id}', [\App\Http\Controllers\EntrenadoresController::class, 'show'])->name('entrenadores.show');
     Route::get('/entrenadores/{slug}/sesiones-semana', [\App\Http\Controllers\EntrenadoresController::class, 'sesiones_semana'])->name('entrenadores.sesiones_semana');
     Route::get('/entrenadores/{slug}/clientes', [\App\Http\Controllers\EntrenadoresController::class, 'clientes'])->name('entrenadores.clientes');
     Route::get('/entrenadores/{slug}/retencion', [\App\Http\Controllers\EntrenadoresController::class, 'retencion'])->name('entrenadores.retencion');
@@ -316,11 +293,7 @@ Route::middleware(['auth', 'gimnasio.activo'])->group(function () {
     Route::get('/tareas/{slug}/edit', [\App\Http\Controllers\TareasController::class, 'edit'])->name('tareas.edit');
     Route::put('/tareas/{slug}', [\App\Http\Controllers\TareasController::class, 'update'])->name('tareas.update');
     Route::delete('/tareas/{slug}', [\App\Http\Controllers\TareasController::class, 'destroy'])->name('tareas.destroy');
-    Route::get('/tareas/{slug}/cambiar-estado', [\App\Http\Controllers\TareasController::class, 'toggleStatus'])->name('tareas.cambiarEstado');
-    Route::get('/tareas/{slug}/completar', [\App\Http\Controllers\TareasController::class, 'completar'])->name('tareas.completar');
     Route::post('/tareas/{slug}/completar', [\App\Http\Controllers\TareasController::class, 'procesarCompletar'])->name('tareas.procesarCompletar');
-    Route::get('/tareas/{slug}/reabrir', [\App\Http\Controllers\TareasController::class, 'reabrir'])->name('tareas.reabrir');
-    Route::post('/tareas/{slug}/reabrir', [\App\Http\Controllers\TareasController::class, 'procesarReabrir'])->name('tareas.procesarReabrir');
 
     //cursos
     Route::get('/cursos', [\App\Http\Controllers\CursosController::class, 'index'])->name('cursos.index');

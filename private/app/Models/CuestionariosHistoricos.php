@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class CuestionariosHistoricos extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $table = 'cuestionarios_historicos';
 
     protected $fillable = [

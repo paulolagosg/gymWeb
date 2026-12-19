@@ -689,7 +689,7 @@ class ClientesController extends Controller
                 DB::table('agendas_ejercicios')->whereIn('id_agenda', $agendaIds)->delete();
             }
 
-            if (Schema::hasTable('tareas')) {
+            if (Schema::hasColumn('tareas', 'id_cliente')) {
                 DB::table('tareas')->where('id_cliente', $cliente->id)->delete();
             }
 
@@ -751,11 +751,9 @@ class ClientesController extends Controller
 
         return redirect()->route('clientes.index')->with('success', 'Estado del cliente actualizado exitosamente.');
     }
-    public function show($id)
+    public function show($slug)
     {
-        // Aquí puedes implementar la lógica para mostrar los detalles de un cliente
-        $cliente = \App\Models\Clientes::findOrFail($id);
-        return view('clientes.show', compact('cliente'));
+        return redirect()->route('clientes.opciones.portada', $slug);
     }
     public function cuentaCorriente($slug)
     {
@@ -1088,26 +1086,27 @@ class ClientesController extends Controller
         $p->delete();
         return redirect()->route('clientes.pesos', $slug)->with('success', 'Registro de perímetro eliminado.');
     }
-    public function destroyPeso($id)
+    /** Registro de la relación $relacion que pertenece al cliente de la URL. */
+    private function medicionDelCliente(string $slug, string $relacion, int|string $id): \Illuminate\Database\Eloquent\Model
     {
-        $peso = \App\Models\Pesos::findOrFail($id);
+        return Clientes::where('slug', $slug)->firstOrFail()->{$relacion}()->findOrFail($id);
+    }
+
+    public function destroyPeso($slug, $id)
+    {
+        $peso = $this->medicionDelCliente($slug, 'pesos', $id);
         $peso->delete();
         return redirect()->back()->with('success', 'Peso eliminado exitosamente.');
     }
-    public function editPeso($id)
+    public function updatePeso(Request $request, $slug, $id)
     {
-        $peso = \App\Models\Pesos::findOrFail($id);
-        return view('clientes.edit_peso', compact('peso'));
-    }
-    public function updatePeso(Request $request, $id)
-    {
-        $peso = \App\Models\Pesos::findOrFail($id);
+        $peso = $this->medicionDelCliente($slug, 'pesos', $id);
         $request->validate([
             'peso' => 'required|numeric|min:0',
         ]);
         $peso->peso = $request->peso;
         $peso->save();
-        return redirect()->route('clientes.peso', $peso->cliente->slug)->with('success', 'Peso actualizado exitosamente.');
+        return redirect()->route('clientes.pesos', $slug)->with('success', 'Peso actualizado exitosamente.');
     }
     public function imcs($slug)
     {
@@ -1128,11 +1127,6 @@ class ClientesController extends Controller
 
         return view('clientes.imc', compact('cliente', 'imcs', 'imcReciente', 'imcChartData'));
     }
-    public function createImc($slug)
-    {
-        $cliente = \App\Models\Clientes::with('plan')->where('slug', $slug)->firstOrFail();
-        return view('clientes.create_imc', compact('cliente'));
-    }
     public function storeImc(Request $request, $slug)
     {
         $cliente = \App\Models\Clientes::where('slug', $slug)->firstOrFail();
@@ -1145,20 +1139,15 @@ class ClientesController extends Controller
         $imc->save();
         return redirect()->route('clientes.imcs', $slug)->with('success', 'IMC registrado exitosamente.');
     }
-    public function destroyImc($id)
+    public function destroyImc($slug, $id)
     {
-        $imc = \App\Models\IMCS::findOrFail($id);
+        $imc = $this->medicionDelCliente($slug, 'imcs', $id);
         $imc->delete();
         return redirect()->back()->with('success', 'IMC eliminado exitosamente.');
     }
-    public function editImc($id)
+    public function updateImc(Request $request, $slug, $id)
     {
-        $imc = \App\Models\IMCS::findOrFail($id);
-        return view('clientes.edit_imc', compact('imc'));
-    }
-    public function updateImc(Request $request, $id)
-    {
-        $imc = \App\Models\IMCS::findOrFail($id);
+        $imc = $this->medicionDelCliente($slug, 'imcs', $id);
         $request->validate([
             'imc' => 'required|numeric|min:0',
         ]);
@@ -1198,20 +1187,15 @@ class ClientesController extends Controller
         $agua->save();
         return redirect()->route('clientes.aguas', $slug)->with('success', 'Agua registrada exitosamente.');
     }
-    public function destroyAgua($id)
+    public function destroyAgua($slug, $id)
     {
-        $agua = \App\Models\Aguas::findOrFail($id);
+        $agua = $this->medicionDelCliente($slug, 'aguas', $id);
         $agua->delete();
         return redirect()->back()->with('success', 'Agua eliminado exitosamente.');
     }
-    public function editAgua($id)
+    public function updateAgua(Request $request, $slug, $id)
     {
-        $agua = \App\Models\Aguas::findOrFail($id);
-        return view('clientes.edit_agua', compact('agua'));
-    }
-    public function updateAgua(Request $request, $id)
-    {
-        $agua = \App\Models\Aguas::findOrFail($id);
+        $agua = $this->medicionDelCliente($slug, 'aguas', $id);
         $request->validate([
             'valor' => 'required|numeric|min:0',
         ]);
@@ -1251,20 +1235,15 @@ class ClientesController extends Controller
         $grasa->save();
         return redirect()->route('clientes.grasas', $slug)->with('success', 'Grasa registrada exitosamente.');
     }
-    public function destroyGrasa($id)
+    public function destroyGrasa($slug, $id)
     {
-        $grasa = \App\Models\Grasas::findOrFail($id);
+        $grasa = $this->medicionDelCliente($slug, 'grasas', $id);
         $grasa->delete();
         return redirect()->back()->with('success', 'Grasa eliminado exitosamente.');
     }
-    public function editGrasa($id)
+    public function updateGrasa(Request $request, $slug, $id)
     {
-        $grasa = \App\Models\Grasas::findOrFail($id);
-        return view('clientes.edit_grasa', compact('grasa'));
-    }
-    public function updateGrasa(Request $request, $id)
-    {
-        $grasa = \App\Models\Grasas::findOrFail($id);
+        $grasa = $this->medicionDelCliente($slug, 'grasas', $id);
         $request->validate([
             'valor' => 'required|numeric|min:0',
         ]);
@@ -1305,20 +1284,15 @@ class ClientesController extends Controller
         $pmuscular->save();
         return redirect()->route('clientes.pmusculares', $slug)->with('success', 'Masa muscular registrada exitosamente.');
     }
-    public function destroyPmuscular($id)
+    public function destroyPmuscular($slug, $id)
     {
-        $pmuscular = \App\Models\Pmusculares::findOrFail($id);
+        $pmuscular = $this->medicionDelCliente($slug, 'pmusculares', $id);
         $pmuscular->delete();
         return redirect()->back()->with('success', 'Masa muscular eliminada exitosamente.');
     }
-    public function editPmuscular($id)
+    public function updatePmuscular(Request $request, $slug, $id)
     {
-        $pmuscular = \App\Models\Pmusculares::findOrFail($id);
-        return view('clientes.edit_pmuscular', compact('pmuscular'));
-    }
-    public function updatePmuscular(Request $request, $id)
-    {
-        $pmuscular = \App\Models\Pmusculares::findOrFail($id);
+        $pmuscular = $this->medicionDelCliente($slug, 'pmusculares', $id);
         $request->validate([
             'valor' => 'required|numeric|min:0',
         ]);
@@ -1358,20 +1332,15 @@ class ClientesController extends Controller
         $posea->save();
         return redirect()->route('clientes.poseas', $slug)->with('success', 'Posea registrada exitosamente.');
     }
-    public function destroyPosea($id)
+    public function destroyPosea($slug, $id)
     {
-        $posea = \App\Models\Poseas::findOrFail($id);
+        $posea = $this->medicionDelCliente($slug, 'poseas', $id);
         $posea->delete();
         return redirect()->back()->with('success', 'Posea eliminada exitosamente.');
     }
-    public function editPosea($id)
+    public function updatePosea(Request $request, $slug, $id)
     {
-        $posea = \App\Models\Poseas::findOrFail($id);
-        return view('clientes.edit_posea', compact('posea'));
-    }
-    public function updatePosea(Request $request, $id)
-    {
-        $posea = \App\Models\Poseas::findOrFail($id);
+        $posea = $this->medicionDelCliente($slug, 'poseas', $id);
         $request->validate([
             'valor' => 'required|numeric|min:0',
         ]);
@@ -1919,38 +1888,16 @@ class ClientesController extends Controller
         }
     }
 
-    // Función alternativa con filtros adicionales
-    public function evolucionClienteFiltrada($slug, Request $request)
-    {
-        $ejercicioId = $request->get('ejercicio_id');
-        $mes = $request->get('mes');
-        $ano = $request->get('ano');
-
-        $query = DB::table('agendas as a')
-            ->selectRaw("...") // misma consulta que arriba
-            ->where('a.id_cliente', $slug);
-
-        if ($ejercicioId) {
-            $query->where('ae.id_ejercicio', $ejercicioId);
-        }
-
-        if ($mes && $ano) {
-            $query->whereRaw("DATE_FORMAT(a.fecha_inicio, '%Y-%m') = ?", ["{$ano}-{$mes}"]);
-        } elseif ($ano) {
-            $query->whereRaw("YEAR(a.fecha_inicio) = ?", [$ano]);
-        }
-
-        $resultados = $query->get();
-
-        return response()->json([
-            'success' => true,
-            'data' => $resultados
-        ]);
-    }
-
     public function enviarCorreoAcceso()
     {
-        $clientesConCorreo = Clientes::whereNotNull('email')->get();
+        // Restablece contraseñas: solo administradores, y solo de los clientes de su gimnasio.
+        $actor = Auth::user();
+        abort_unless(in_array((int) $actor->id_tipo_usuario, [1, 10], true), 403, 'No tiene acceso');
+        $idGimnasio = $actor->gimnasioRestringido();
+
+        $clientesConCorreo = Clientes::whereNotNull('email')
+            ->when($idGimnasio !== null, fn ($query) => $query->where('id_gimnasio', $idGimnasio))
+            ->get();
         $nCorreos = 0;
         foreach ($clientesConCorreo as $cliente) {
             $nCorreos++;

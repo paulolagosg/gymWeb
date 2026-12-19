@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class IMCS extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $table = 'imcs';
 
     protected $fillable = [

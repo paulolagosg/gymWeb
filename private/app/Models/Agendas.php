@@ -7,6 +7,8 @@ use Illuminate\Support\Facades\DB;
 
 class Agendas extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $table = 'agendas';
 
     protected $fillable = [
@@ -191,5 +193,16 @@ class Agendas extends Model
                 })
             ];
         })->values();
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (self $agenda) {
+            $idGimnasio = \Illuminate\Support\Facades\DB::table('clientes')->where('id', $agenda->id_cliente)->value('id_gimnasio');
+
+            if ($idGimnasio) {
+                $agenda->id_gimnasio = $idGimnasio;
+            }
+        });
     }
 }

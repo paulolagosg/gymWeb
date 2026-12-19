@@ -75,7 +75,7 @@ class ClienteLifecycleService
         $user->name = trim(implode(' ', array_filter([$cliente->nombres, $cliente->paterno, $cliente->materno])));
 
         // Solo actualizar email si no lo usa otro usuario distinto (evita romper login de otro cliente)
-        $emailConflict = User::query()
+        $emailConflict = User::withoutGlobalScope('gimnasio')
             ->where('email', $cliente->email)
             ->where('id', '!=', $user->id)
             ->exists();

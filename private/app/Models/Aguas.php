@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class Aguas extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     protected $table = 'aguas';
 
     protected $fillable = [

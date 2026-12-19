@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class EvaluacionInicial extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasioPorCliente;
+
     use HasFactory;
 
     protected $table = 'evaluaciones_iniciales';

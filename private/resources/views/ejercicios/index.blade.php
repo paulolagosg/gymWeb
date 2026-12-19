@@ -35,11 +35,12 @@
                         <tbody>
                             @foreach($ejercicios as $ejercicio)
                             <tr>
-                                <td><img src="/iconos/{{ $ejercicio->tipo->icono }}" style="width:32px" /></td>
+                                <td>@if($ejercicio->tipo)<img src="/iconos/{{ $ejercicio->tipo->icono }}" style="width:32px" />@endif</td>
                                 <td> {{ $ejercicio->nombre }}</td>
                                 <!-- <td>{{ $ejercicio->descripcion }}</td> -->
                                 <td>@if($ejercicio->estado == 1) Activo @else Inactivo @endif</td>
                                 <td style="text-align: center;">
+                                    @if(\App\Models\Ejercicios::puedeModificar($ejercicio->id_gimnasio))
                                     <button class="bg-gray-800 hover:bg-gray-500 text-white font-bold py-1 px-2 rounded" onclick="location.href='{{ route('ejercicios.edit', $ejercicio->slug) }}'">
                                         Editar
                                     </button>
@@ -50,6 +51,16 @@
                                             {{ $ejercicio->estado == 1 ? 'Desactivar' : 'Activar' }}
                                         </button>
                                     </form>
+                                    <form action="{{ route('ejercicios.destroy', $ejercicio->slug) }}" method="POST" style="display:inline;" onsubmit="return confirm('¿Eliminar este ejercicio? También se quitará de las agendas que lo usan.');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="ml-2 bg-red-600 hover:bg-red-800 text-white font-bold py-1 px-2 rounded">
+                                            Eliminar
+                                        </button>
+                                    </form>
+                                    @else
+                                    <span class="text-gray-500 text-sm">Común</span>
+                                    @endif
                                 </td>
                             </tr>
                             @endforeach

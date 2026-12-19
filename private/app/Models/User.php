@@ -13,6 +13,8 @@ use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
+    use \App\Models\Concerns\PerteneceAGimnasio;
+
     /** @use HasFactory<\Database\Factories\UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
 
@@ -118,5 +120,11 @@ class User extends Authenticatable
         $clientesBaja = $this->clientesBaja()->count();
 
         return $clientesIniciales > 0 ? ($clientesIniciales - $clientesBaja) / $clientesIniciales * 100 : 0;
+    }
+
+    /** Gimnasio al que está limitado el usuario; null solo para el super administrador. */
+    public function gimnasioRestringido(): ?int
+    {
+        return (int) $this->id_tipo_usuario === 10 ? null : (int) $this->id_gimnasio;
     }
 }

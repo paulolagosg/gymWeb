@@ -22,6 +22,16 @@ class UsuariosController extends Controller
         }
     }
 
+    /** Usuario que el actor puede administrar: un administrador solo los de su gimnasio. */
+    private function findUsuarioAdministrable($id): User
+    {
+        $idGimnasio = Auth::user()->gimnasioRestringido();
+
+        return User::when($idGimnasio !== null, function ($query) use ($idGimnasio) {
+            $query->where('id_gimnasio', $idGimnasio)->where('id_tipo_usuario', '!=', 10);
+        })->findOrFail($id);
+    }
+
     public function index(Request $request)
     {
         $this->abortUnlessAdmin();
@@ -29,12 +39,12 @@ class UsuariosController extends Controller
         $esSuperAdmin = (int) $authUser->id_tipo_usuario === 10;
         $idGimnasio = $esSuperAdmin
             ? ($request->filled('id_gimnasio') ? (int) $request->input('id_gimnasio') : null)
-            : Gimnasios::gimnasioActualId();
+            : $authUser->gimnasioRestringido();
         $gimnasios = Gimnasios::where('estado', 1)->orderBy('nombre')->get();
         $gimnasioSeleccionado = $idGimnasio;
 
         $usuarios = User::with(['tipoUsuario', 'gimnasio'])
-            ->when($idGimnasio, function ($query) use ($idGimnasio) {
+            ->when($idGimnasio !== null, function ($query) use ($idGimnasio) {
                 $query->where('id_gimnasio', $idGimnasio);
             })
             ->orderBy('name')
@@ -58,6 +68,8 @@ class UsuariosController extends Controller
     {
         $this->abortUnlessAdmin();
 
+        $idGimnasio = Auth::user()->gimnasioRestringido();
+
         $validatedData = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|string|email|max:255|unique:users',
@@ -66,14 +78,14 @@ class UsuariosController extends Controller
             'individual' => 'nullable|integer|min:0',
             'duo' => 'nullable|integer|min:0',
             'titulo' => 'nullable|string|max:255',
-            'id_gimnasio' => 'required|exists:gimnasios,id',
+            'id_gimnasio' => ($idGimnasio === null ? 'required' : 'nullable') . '|exists:gimnasios,id',
         ]);
 
         $pwd = $validatedData['password'];
         $validatedData['slug'] = hash('sha256', $validatedData['email'] . time());
         $validatedData['password'] = bcrypt($validatedData['password']);
         $validatedData['id_clasificacion'] = 1;
-        $validatedData['id_gimnasio'] = (int) $validatedData['id_gimnasio'];
+        $validatedData['id_gimnasio'] = $idGimnasio ?? (int) $validatedData['id_gimnasio'];
 
         $cliente = [];
         $cliente['nombres'] = $validatedData['name'];
@@ -99,11 +111,7 @@ class UsuariosController extends Controller
             ->orderBy('nombre')
             ->get();
         $gimnasios = Gimnasios::where('estado', 1)->orderBy('nombre')->get();
-        $idGimnasio = Gimnasios::gimnasioActualId();
-
-        $usuario = User::when($idGimnasio, function ($query) use ($idGimnasio) {
-            $query->where('id_gimnasio', $idGimnasio);
-        })->findOrFail($id);
+        $usuario = $this->findUsuarioAdministrable($id);
 
         return view('usuarios.edit', compact('usuario', 'tipos_usuarios', 'gimnasios'));
     }
@@ -112,11 +120,7 @@ class UsuariosController extends Controller
     {
         $this->abortUnlessAdmin();
         $authUser = Auth::user();
-        $idGimnasio = Gimnasios::gimnasioActualId();
-
-        $usuario = User::when($idGimnasio, function ($query) use ($idGimnasio) {
-            $query->where('id_gimnasio', $idGimnasio);
-        })->findOrFail($id);
+        $usuario = $this->findUsuarioAdministrable($id);
 
         $validatedData = $request->validate([
             'name' => 'required|string|max:255',
@@ -135,11 +139,14 @@ class UsuariosController extends Controller
             unset($validatedData['password']);
         }
 
-        $validatedData['id_gimnasio'] = (int) ($validatedData['id_gimnasio'] ?? $usuario->id_gimnasio ?: Gimnasios::gimnasioActualId());
+        // Solo el super administrador puede cambiar el gimnasio de un usuario.
+        if ($authUser->gimnasioRestringido() !== null || empty($validatedData['id_gimnasio'])) {
+            unset($validatedData['id_gimnasio']);
+        }
 
         $usuario->update($validatedData);
 
-        if ((int) $authUser->id === (int) $usuario->id && $validatedData['id_gimnasio']) {
+        if ((int) $authUser->id === (int) $usuario->id && ! empty($validatedData['id_gimnasio'])) {
             session(['id_gimnasio_actual' => $validatedData['id_gimnasio']]);
         }
 
@@ -149,12 +156,7 @@ class UsuariosController extends Controller
     public function destroy($id)
     {
         $this->abortUnlessAdmin();
-        $authUser = Auth::user();
-        $idGimnasio = (int) $authUser->id_tipo_usuario === 10 ? null : Gimnasios::gimnasioActualId();
-
-        $usuario = User::when($idGimnasio, function ($query) use ($idGimnasio) {
-            $query->where('id_gimnasio', $idGimnasio);
-        })->findOrFail($id);
+        $usuario = $this->findUsuarioAdministrable($id);
 
         DB::transaction(function () use ($usuario) {
             if ($usuario->id_cliente) {
@@ -211,7 +213,7 @@ class UsuariosController extends Controller
             DB::table('agendas_ejercicios')->whereIn('id_agenda', $agendaIds)->delete();
         }
 
-        if (Schema::hasTable('tareas')) {
+        if (Schema::hasColumn('tareas', 'id_cliente')) {
             DB::table('tareas')->where('id_cliente', $cliente->id)->delete();
         }
 
@@ -243,7 +245,7 @@ class UsuariosController extends Controller
     public function toggleStatus($id)
     {
         $this->abortUnlessAdmin();
-        $usuario = User::findOrFail($id);
+        $usuario = $this->findUsuarioAdministrable($id);
         $usuario->estado = !$usuario->estado;
         $usuario->save();
 

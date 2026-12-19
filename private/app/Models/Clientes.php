@@ -7,6 +7,8 @@ use Illuminate\Notifications\Notifiable;
 
 class Clientes extends Model
 {
+    use \App\Models\Concerns\PerteneceAGimnasio;
+
     //
     use Notifiable;
     protected $table = 'clientes';

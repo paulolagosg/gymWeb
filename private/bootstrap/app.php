@@ -26,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.auth' => \App\Http\Middleware\EnsureApiAuthenticated::class,
             'feature' => \App\Http\Middleware\EnsureFeatureEnabled::class,
             'gimnasio.activo' => \App\Http\Middleware\EnsureGimnasioActivo::class,
+            'gimnasio.aislado' => \App\Http\Middleware\AislarPorGimnasio::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
