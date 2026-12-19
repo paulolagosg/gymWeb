@@ -678,7 +678,22 @@ class AdminController extends Controller
                 break;
         }
 
-        $agendaIds = DB::transaction(function () use ($agendaSlots, $validated) {
+        // La sesión pertenece al gimnasio del cliente (sin esto la BD asigna el 1).
+        $idGimnasio = (int) DB::table('clientes')->where('id', $validated['id_cliente'])->value('id_gimnasio');
+
+        $actor = $request->user();
+        if ((int) $actor->id_tipo_usuario === 1) {
+            $entrenadorDelGimnasio = DB::table('users')
+                ->where('id', $validated['id_usuario'])
+                ->where('id_gimnasio', $actor->id_gimnasio)
+                ->exists();
+
+            if ($idGimnasio !== (int) $actor->id_gimnasio || ! $entrenadorDelGimnasio) {
+                return response()->json(['message' => 'El cliente o el entrenador no pertenece a tu gimnasio.'], 422);
+            }
+        }
+
+        $agendaIds = DB::transaction(function () use ($agendaSlots, $validated, $idGimnasio) {
             $agendaIds = [];
 
             foreach ($agendaSlots as $slot) {
@@ -687,6 +702,7 @@ class AdminController extends Controller
                 $agendaId = DB::table('agendas')->insertGetId([
                     'id_cliente' => $validated['id_cliente'],
                     'id_usuario' => $validated['id_usuario'],
+                    'id_gimnasio' => $idGimnasio,
                     'fecha_inicio' => $slot['fecha_inicio'],
                     'fecha_fin' => $slot['fecha_fin'],
                     'titulo' => $validated['titulo'] ?? 'Entrenamiento personalizado',

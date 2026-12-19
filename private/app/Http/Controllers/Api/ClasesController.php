@@ -48,6 +48,15 @@ class ClasesController extends Controller
             : (int) ($user->id_gimnasio ?? 0);
     }
 
+    private function findClase(Request $request, int $id): ?Clases
+    {
+        $user = $request->user();
+
+        return Clases::query()
+            ->when((int) $user->id_tipo_usuario !== 10, fn ($q) => $q->where('id_gimnasio', (int) $user->id_gimnasio))
+            ->find($id);
+    }
+
     private function serializeClase(Clases $clase, ?int $idClienteActual = null): array
     {
         $ocupados = $clase->reservasActivas()->count();
@@ -215,7 +224,7 @@ class ClasesController extends Controller
             return $err;
         }
 
-        $clase = Clases::find($id);
+        $clase = $this->findClase($request, $id);
         if (! $clase) {
             return response()->json(['message' => 'Clase no encontrada.'], 404);
         }
@@ -242,7 +251,7 @@ class ClasesController extends Controller
             return $err;
         }
 
-        $clase = Clases::find($id);
+        $clase = $this->findClase($request, $id);
         if (! $clase) {
             return response()->json(['message' => 'Clase no encontrada.'], 404);
         }
@@ -278,6 +287,19 @@ class ClasesController extends Controller
         $validated = $request->validate([
             'id_cliente' => 'required|integer|exists:clientes,id',
         ]);
+
+        $clase = $this->findClase($request, $id);
+        if (! $clase) {
+            return response()->json(['message' => 'Clase no encontrada.'], 404);
+        }
+
+        $clienteDelGimnasio = DB::table('clientes')
+            ->where('id', $validated['id_cliente'])
+            ->where('id_gimnasio', $clase->id_gimnasio)
+            ->exists();
+        if (! $clienteDelGimnasio) {
+            return response()->json(['message' => 'El cliente no pertenece a este gimnasio.'], 422);
+        }
 
         try {
             $this->reservarCupo($id, (int) $validated['id_cliente'], (int) $request->user()->id);

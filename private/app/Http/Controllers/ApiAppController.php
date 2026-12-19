@@ -73,6 +73,38 @@ class ApiAppController extends Controller
         return null;
     }
 
+    /**
+     * Gimnasio al que queda restringido el usuario. null = sin restricción
+     * (solo el super administrador).
+     */
+    private function gymScope(object $user): ?int
+    {
+        return (int) $user->id_tipo_usuario === 10 ? null : (int) ($user->id_gimnasio ?? 0);
+    }
+
+    /** Registro de $table visible para el usuario según su gimnasio. */
+    private function findInGym(string $table, int $id, object $user): ?object
+    {
+        $gym = $this->gymScope($user);
+
+        return DB::table($table)
+            ->where('id', $id)
+            ->when($gym !== null, fn($q) => $q->where('id_gimnasio', $gym))
+            ->first();
+    }
+
+    /** Usuario que el actor puede editar o eliminar (nunca un super administrador ajeno). */
+    private function findEditableUser(int $id, object $actor): ?object
+    {
+        $usuario = $this->findInGym('users', $id, $actor);
+
+        if ($usuario && (int) $actor->id_tipo_usuario !== 10 && (int) $usuario->id_tipo_usuario === 10) {
+            return null;
+        }
+
+        return $usuario;
+    }
+
     private function getScopedClienteIdsForUser(object $user): array
     {
         if ((int) $user->id_tipo_usuario !== 2) {
@@ -100,7 +132,9 @@ class ApiAppController extends Controller
     private function applyClienteScopeToQuery($query, object $user)
     {
         if ((int) $user->id_tipo_usuario !== 2) {
-            return $query;
+            $gym = $this->gymScope($user);
+
+            return $gym === null ? $query : $query->where('clientes.id_gimnasio', $gym);
         }
 
         $clienteIds = $this->getScopedClienteIdsForUser($user);
@@ -141,6 +175,8 @@ class ApiAppController extends Controller
 
         if ((int) $request->user()->id_tipo_usuario === 2) {
             $query->where('agendas.id_usuario', $request->user()->id);
+        } elseif (($gym = $this->gymScope($request->user())) !== null) {
+            $query->whereIn('agendas.id_cliente', DB::table('clientes')->where('id_gimnasio', $gym)->select('id'));
         }
 
         return $query->first();
@@ -376,6 +412,8 @@ class ApiAppController extends Controller
             ->selectRaw("WEEKDAY(agendas.fecha_inicio) as day_index, DATE_FORMAT(agendas.fecha_inicio, '%H:00') as hour_label, agendas.id_cliente");
         if ($isEntrenador) {
             $horariosPeakBaseQ->where('agendas.id_usuario', $user->id);
+        } elseif ($idGimnasio > 0) {
+            $horariosPeakBaseQ->where('clientes.id_gimnasio', $idGimnasio);
         }
         $horariosPeak = DB::query()
             ->fromSub($horariosPeakBaseQ, 'peak_slots')
@@ -397,6 +435,10 @@ class ApiAppController extends Controller
                 ->leftJoin('formas_pagos', 'cuentas_corrientes.id_forma_pago', '=', 'formas_pagos.id')
                 ->whereYear('cuentas_corrientes.fecha_pago', $anio)
                 ->whereNotNull('cuentas_corrientes.fecha_pago')
+                ->when($idGimnasio > 0, fn($q) => $q->whereIn(
+                    'cuentas_corrientes.id_cliente',
+                    DB::table('clientes')->where('id_gimnasio', $idGimnasio)->select('id'),
+                ))
                 ->selectRaw("COALESCE(formas_pagos.nombre, 'Sin forma de pago') as forma")
                 ->selectRaw('MONTH(cuentas_corrientes.fecha_pago) as mes')
                 ->selectRaw('SUM(cuentas_corrientes.monto_pagado) as total')
@@ -844,6 +886,8 @@ class ApiAppController extends Controller
 
         if ((int) $user->id_tipo_usuario === 2) {
             $query->where('id_usuario', $user->id);
+        } elseif (($gym = $this->gymScope($user)) !== null) {
+            $query->whereIn('id_cliente', DB::table('clientes')->where('id_gimnasio', $gym)->select('id'));
         }
 
         $agendas = $query->get(['id', 'id_cliente']);
@@ -1401,6 +1445,12 @@ class ApiAppController extends Controller
         if ((int) $request->user()->id_tipo_usuario === 2) {
             $clienteIdsEntrenador = $this->getScopedClienteIdsForUser($request->user());
             $morososIds = array_values(array_intersect($morososIds, $clienteIdsEntrenador));
+        } elseif (($gym = $this->gymScope($request->user())) !== null) {
+            $morososIds = DB::table('clientes')
+                ->whereIn('id', $morososIds)
+                ->where('id_gimnasio', $gym)
+                ->pluck('id')
+                ->all();
         }
 
         if (empty($morososIds)) {
@@ -2222,6 +2272,9 @@ class ApiAppController extends Controller
         if ($request->query('hasta')) $q->whereDate('fecha', '<=', $request->query('hasta'));
         if ($request->query('tipo'))  $q->where('tipo', $request->query('tipo'));
 
+        $gym = $this->gymScope($request->user()) ?? ((int) $request->query('id_gimnasio', 0) ?: null);
+        if ($gym !== null) $q->where('id_gimnasio', $gym);
+
         $movimientos = $q->get();
 
         // Los pagos de cuotas son siempre ingresos; no incluir cuando se filtra por egreso
@@ -2231,6 +2284,7 @@ class ApiAppController extends Controller
             $pq = DB::table('cuentas_corrientes')
                 ->join('clientes', 'cuentas_corrientes.id_cliente', '=', 'clientes.id')
                 ->whereNotNull('cuentas_corrientes.fecha_pago');
+            if ($gym !== null) $pq->where('clientes.id_gimnasio', $gym);
             if ($request->query('desde')) $pq->whereDate('cuentas_corrientes.fecha_pago', '>=', $request->query('desde'));
             if ($request->query('hasta')) $pq->whereDate('cuentas_corrientes.fecha_pago', '<=', $request->query('hasta'));
             $pagos = $pq->select(
@@ -2285,6 +2339,7 @@ class ApiAppController extends Controller
             'descripcion' => trim((string) ($v['descripcion'] ?? $v['concepto'] ?? '')),
             'monto' => $v['monto'],
             'fecha' => $v['fecha'],
+            'id_gimnasio' => (int) $request->user()->id_gimnasio,
             'created_at' => now(),
             'updated_at' => now(),
         ];
@@ -2314,6 +2369,10 @@ class ApiAppController extends Controller
             'updated_at' => now(),
         ];
 
+        if (! $this->findInGym('movimientos_financieros', $id, $request->user())) {
+            return response()->json(['message' => 'Movimiento no encontrado.'], 404);
+        }
+
         DB::table('movimientos_financieros')->where('id', $id)->update($payload);
 
         return response()->json(['message' => 'Movimiento actualizado.']);
@@ -2322,6 +2381,10 @@ class ApiAppController extends Controller
     public function adminMovimientosDestroy(Request $request, int $id): JsonResponse
     {
         if ($err = $this->requireAdmin($request)) return $err;
+
+        if (! $this->findInGym('movimientos_financieros', $id, $request->user())) {
+            return response()->json(['message' => 'Movimiento no encontrado.'], 404);
+        }
 
         DB::table('movimientos_financieros')->where('id', $id)->delete();
 
@@ -2370,7 +2433,7 @@ class ApiAppController extends Controller
 
     public function adminUsuariosStore(Request $request): JsonResponse
     {
-        if ($err = $this->requireAdminOrEntrenador($request)) return $err;
+        if ($err = $this->requireAdmin($request)) return $err;
 
         $v = $request->validate([
             'name' => 'required|string|max:255',
@@ -2381,13 +2444,19 @@ class ApiAppController extends Controller
             'porcentaje' => 'nullable|numeric',
             'individual' => 'nullable|integer|min:0',
             'duo' => 'nullable|integer|min:0',
+            'id_gimnasio' => 'nullable|integer|exists:gimnasios,id',
         ]);
+
+        // Solo el super administrador puede elegir gimnasio; el resto crea en el suyo.
+        $idGimnasio = $this->gymScope($request->user())
+            ?? (int) ($v['id_gimnasio'] ?? $request->user()->id_gimnasio);
 
         $id = DB::table('users')->insertGetId([
             'name' => $v['name'],
             'email' => $v['email'],
             'password' => Hash::make($v['password']),
             'id_tipo_usuario' => $v['id_tipo_usuario'],
+            'id_gimnasio' => $idGimnasio,
             'titulo' => $v['titulo'] ?? null,
             'porcentaje' => $v['porcentaje'] ?? null,
             'individual' => $v['individual'] ?? null,
@@ -2402,7 +2471,7 @@ class ApiAppController extends Controller
 
     public function adminUsuariosUpdate(Request $request, int $id): JsonResponse
     {
-        if ($err = $this->requireAdminOrEntrenador($request)) return $err;
+        if ($err = $this->requireAdmin($request)) return $err;
 
         $v = $request->validate([
             'name' => 'required|string|max:255',
@@ -2412,7 +2481,12 @@ class ApiAppController extends Controller
             'individual' => 'nullable|integer|min:0',
             'duo' => 'nullable|integer|min:0',
             'password' => 'nullable|string|min:6',
+            'id_gimnasio' => 'nullable|integer|exists:gimnasios,id',
         ]);
+
+        if (! $this->findEditableUser($id, $request->user())) {
+            return response()->json(['message' => 'Usuario no encontrado.'], 404);
+        }
 
         // 'porcentaje' ya no se edita desde esta pantalla — no se incluye en $data para
         // no sobreescribir con null la comisión ya guardada del entrenador (se sigue
@@ -2428,6 +2502,9 @@ class ApiAppController extends Controller
             'duo' => $v['duo'] ?? null,
             'updated_at' => now(),
         ];
+        if ($this->gymScope($request->user()) === null && ! empty($v['id_gimnasio'])) {
+            $data['id_gimnasio'] = (int) $v['id_gimnasio'];
+        }
         if (! empty($v['password'])) $data['password'] = Hash::make($v['password']);
 
         DB::table('users')->where('id', $id)->update($data);
@@ -2438,6 +2515,10 @@ class ApiAppController extends Controller
     public function adminUsuariosDestroy(Request $request, int $id): JsonResponse
     {
         if ($err = $this->requireAdmin($request)) return $err;
+
+        if (! $this->findEditableUser($id, $request->user())) {
+            return response()->json(['message' => 'Usuario no encontrado.'], 404);
+        }
 
         DB::table('users')->where('id', $id)->delete();
 
@@ -2500,7 +2581,8 @@ class ApiAppController extends Controller
             $slug = $base . '-' . $i++;
         }
 
-        $idGimnasio = (int) ($v['id_gimnasio'] ?? ($request->user()->id_gimnasio ?? 0));
+        $idGimnasio = $this->gymScope($request->user())
+            ?? (int) ($v['id_gimnasio'] ?? ($request->user()->id_gimnasio ?? 0));
         $payload = array_merge($v, ['slug' => $slug, 'created_at' => now(), 'updated_at' => now()]);
         if ($idGimnasio > 0) {
             $payload['id_gimnasio'] = $idGimnasio;
@@ -2522,6 +2604,11 @@ class ApiAppController extends Controller
             'id_gimnasio' => 'nullable|integer|exists:gimnasios,id',
         ]);
 
+        $plan = $this->findInGym('planes', $id, $request->user());
+        if (! $plan) {
+            return response()->json(['message' => 'Plan no encontrado.'], 404);
+        }
+
         $slug = \Illuminate\Support\Str::slug($v['nombre']);
         // Garantizar unicidad del slug (excluyendo el plan actual)
         $base = $slug;
@@ -2531,9 +2618,8 @@ class ApiAppController extends Controller
         }
 
         $payload = array_merge($v, ['slug' => $slug, 'updated_at' => now()]);
-        if (! array_key_exists('id_gimnasio', $payload) || ! $payload['id_gimnasio']) {
-            $payload['id_gimnasio'] = $request->user()->id_gimnasio ?? null;
-        }
+        $payload['id_gimnasio'] = $this->gymScope($request->user())
+            ?? (int) ($v['id_gimnasio'] ?? $plan->id_gimnasio);
 
         DB::table('planes')->where('id', $id)->update($payload);
 
@@ -2543,6 +2629,10 @@ class ApiAppController extends Controller
     public function adminPlanesDestroy(Request $request, int $id): JsonResponse
     {
         if ($err = $this->requireAdmin($request)) return $err;
+
+        if (! $this->findInGym('planes', $id, $request->user())) {
+            return response()->json(['message' => 'Plan no encontrado.'], 404);
+        }
 
         if (DB::table('clientes')->where('id_plan', $id)->where('estado', 1)->exists()) {
             return response()->json(['message' => 'No se puede eliminar: hay clientes activos con este plan.'], 422);
@@ -2561,7 +2651,10 @@ class ApiAppController extends Controller
     {
         if ($err = $this->requireAdmin($request)) return $err;
 
+        $gym = $this->gymScope($request->user());
+
         $gimnasios = DB::table('gimnasios')
+            ->when($gym !== null, fn($q) => $q->where('id', $gym))
             ->orderByDesc('estado')
             ->orderBy('nombre')
             ->get([
@@ -2595,7 +2688,9 @@ class ApiAppController extends Controller
 
     public function adminGimnasiosStore(Request $request): JsonResponse
     {
-        if ($err = $this->requireAdmin($request)) return $err;
+        if ((int) ($request->user()->id_tipo_usuario ?? 0) !== 10) {
+            return response()->json(['message' => 'No autorizado.'], 403);
+        }
 
         $v = $request->validate([
             'nombre' => 'required|string|max:255|unique:gimnasios,nombre',
@@ -2633,7 +2728,9 @@ class ApiAppController extends Controller
 
     public function adminGimnasiosUpdate(Request $request, int $id): JsonResponse
     {
-        if ($err = $this->requireAdmin($request)) return $err;
+        if ((int) ($request->user()->id_tipo_usuario ?? 0) !== 10) {
+            return response()->json(['message' => 'No autorizado.'], 403);
+        }
 
         $v = $request->validate([
             'nombre' => 'required|string|max:255|unique:gimnasios,nombre,' . $id,
@@ -2670,7 +2767,9 @@ class ApiAppController extends Controller
 
     public function adminGimnasiosDestroy(Request $request, int $id): JsonResponse
     {
-        if ($err = $this->requireAdmin($request)) return $err;
+        if ((int) ($request->user()->id_tipo_usuario ?? 0) !== 10) {
+            return response()->json(['message' => 'No autorizado.'], 403);
+        }
 
         $tieneRelaciones = DB::table('clientes')->where('id_gimnasio', $id)->exists()
             || DB::table('agendas')->where('id_gimnasio', $id)->exists()
@@ -3216,7 +3315,11 @@ class ApiAppController extends Controller
         if ($err = $this->requireAdminOrEntrenador($request)) return $err;
 
         // --- Entrenadores ---
-        $trainerIds = DB::table('users')->where('id_tipo_usuario', 2)->pluck('id');
+        $gym = $this->gymScope($request->user());
+        $trainerIds = DB::table('users')
+            ->where('id_tipo_usuario', 2)
+            ->when($gym !== null, fn($q) => $q->where('id_gimnasio', $gym))
+            ->pluck('id');
 
         $entrenadores = [];
         foreach ($trainerIds as $trainerId) {
@@ -3240,7 +3343,7 @@ class ApiAppController extends Controller
             ];
         }
 
-        $gimnasio = $this->buildGimnasioResumen();
+        $gimnasio = $this->buildGimnasioResumen($gym);
 
         return response()->json([
             'entrenadores' => $entrenadores,
@@ -3298,9 +3401,14 @@ class ApiAppController extends Controller
         return $preguntas;
     }
 
-    private function buildGimnasioResumen(): array
+    private function buildGimnasioResumen(?int $gym): array
     {
-        $responses  = DB::table('survey_responses')->get();
+        $responses  = DB::table('survey_responses')
+            ->when($gym !== null, fn($q) => $q->whereIn(
+                'user_id',
+                DB::table('users')->where('id_gimnasio', $gym)->select('id'),
+            ))
+            ->get();
         $total      = $responses->count();
         $preguntas  = [];
 
