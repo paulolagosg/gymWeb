@@ -171,6 +171,7 @@ Route::prefix('app')->group(function () {
             // Subpantallas de cliente (por slug)
             Route::get('/clientes/{slug}',                          [ApiAppController::class, 'adminClienteDetalle']);
             Route::put('/clientes/{slug}',                          [ApiAppController::class, 'adminClienteUpdate']);
+            Route::delete('/clientes/{slug}',                       [ApiAppController::class, 'adminClienteDestroy']);
             Route::get('/clientes/{slug}/pesos',                    [ApiAppController::class, 'adminClientePesos']);
             Route::get('/clientes/{slug}/agenda',                   [ApiAppController::class, 'adminClienteAgenda']);
             Route::get('/clientes/{slug}/entrenamientos',           [ApiAppController::class, 'adminClienteEntrenamientos']);

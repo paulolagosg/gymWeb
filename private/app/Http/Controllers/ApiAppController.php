@@ -2003,6 +2003,19 @@ class ApiAppController extends Controller
         return $this->adminClienteUpdate($request, (string) $id, $clienteLifecycleService);
     }
 
+    public function adminClienteDestroy(Request $request, string $slug, \App\Services\Clientes\ClienteDeletionService $deletion): JsonResponse
+    {
+        if ($err = $this->requireAdmin($request)) return $err;
+
+        $cliente = $this->findScopedCliente($request, $slug);
+        if (! $cliente) return response()->json(['message' => 'Cliente no encontrado.'], 404);
+
+        $deletion->eliminar((int) $cliente->id);
+        \Log::info('Cliente eliminado.', ['cliente_id' => $cliente->id, 'por_usuario' => $request->user()->id]);
+
+        return response()->json(['message' => 'Cliente eliminado correctamente.']);
+    }
+
     public function adminClientePesos(Request $request, string $slug): JsonResponse
     {
         if ($err = $this->requireAdminEntrenadorOrRecepcionista($request)) return $err;
