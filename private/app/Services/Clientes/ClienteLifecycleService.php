@@ -17,16 +17,12 @@ class ClienteLifecycleService
 {
     public const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=gym.ampaya.cl';
 
+    /**
+     * Tipo "Cliente". No usar el 3: es "Recepcionista", que la API trata como personal.
+     */
     public function resolveClientePresencialTipoUsuarioId(): int
     {
-        return (int) (TiposUsuarios::query()
-            ->where(function ($query) {
-                $query->whereRaw('LOWER(nombre) = ?', ['cliente presencial'])
-                    ->orWhere('slug', 'cliente-presencial')
-                    ->orWhere('id', 3);
-            })
-            ->orderByRaw("CASE WHEN slug = 'cliente-presencial' THEN 0 WHEN LOWER(nombre) = 'cliente presencial' THEN 1 ELSE 2 END")
-            ->value('id') ?? 3);
+        return 4;
     }
 
     public function resolveOpenGymTipoUsuarioId(): int
@@ -224,7 +220,7 @@ class ClienteLifecycleService
             return $this->resolveOpenGymTipoUsuarioId();
         }
 
-        if ($tipoUsuarioId !== null && in_array($tipoUsuarioId, [3, 4], true)) {
+        if ($tipoUsuarioId !== null && $tipoUsuarioId === 4) {
             return $tipoUsuarioId;
         }
 
