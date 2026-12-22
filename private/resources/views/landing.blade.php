@@ -4,10 +4,55 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ampaya — Software para administrar tu gimnasio</title>
-    <meta name="description" content="Agenda, cobros, seguimiento de clientes y gamificación en una sola plataforma para gimnasios.">
+    @php
+        $seoTitulo = 'Ampaya — Software para administrar tu gimnasio';
+        $seoDescripcion = 'Agenda, cobros, seguimiento de clientes y gamificación en una sola plataforma para gimnasios.';
+        // En producción siempre https (tras un proxy, url() puede salir como http).
+        $seoUrl = app()->isProduction() ? secure_url('/') : url('/');
+        $seoImagen = app()->isProduction() ? secure_url('/screenshots/og-ampaya.png') : url('/screenshots/og-ampaya.png');
+    @endphp
+    <title>{{ $seoTitulo }}</title>
+    <meta name="description" content="{{ $seoDescripcion }}">
+    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="theme-color" content="#489ddf">
+    <link rel="canonical" href="{{ $seoUrl }}">
     <link rel="icon" href="/logo.png" type="image/png">
     <link rel="shortcut icon" href="/logo.png" type="image/png">
+    <link rel="apple-touch-icon" href="/logo.png">
+
+    {{-- Open Graph (Facebook, WhatsApp, LinkedIn, Slack...) --}}
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ampaya">
+    <meta property="og:locale" content="es_CL">
+    <meta property="og:url" content="{{ $seoUrl }}">
+    <meta property="og:title" content="{{ $seoTitulo }}">
+    <meta property="og:description" content="{{ $seoDescripcion }}">
+    <meta property="og:image" content="{{ $seoImagen }}">
+    <meta property="og:image:secure_url" content="{{ str_replace('http://', 'https://', $seoImagen) }}">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Ampaya: software para administrar tu gimnasio">
+
+    {{-- Twitter / X --}}
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $seoTitulo }}">
+    <meta name="twitter:description" content="{{ $seoDescripcion }}">
+    <meta name="twitter:image" content="{{ $seoImagen }}">
+    <meta name="twitter:image:alt" content="Ampaya: software para administrar tu gimnasio">
+
+    <script type="application/ld+json">
+        {!! json_encode([
+            '@context' => 'https://schema.org',
+            '@type' => 'SoftwareApplication',
+            'name' => 'Ampaya',
+            'applicationCategory' => 'BusinessApplication',
+            'operatingSystem' => 'Web, Android',
+            'description' => $seoDescripcion,
+            'url' => $seoUrl,
+            'image' => $seoImagen,
+        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+    </script>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
