@@ -9,7 +9,7 @@
         $seoDescripcion = 'Agenda, cobros, seguimiento de clientes y gamificación en una sola plataforma para gimnasios.';
         // En producción siempre https (tras un proxy, url() puede salir como http).
         $seoUrl = app()->isProduction() ? secure_url('/') : url('/');
-        $seoImagen = app()->isProduction() ? secure_url('/screenshots/og-ampaya.png') : url('/screenshots/og-ampaya.png');
+        $seoImagen = app()->isProduction() ? secure_url('/screenshots/og-ampaya-v2.png') : url('/screenshots/og-ampaya-v2.png');
     @endphp
     <title>{{ $seoTitulo }}</title>
     <meta name="description" content="{{ $seoDescripcion }}">
